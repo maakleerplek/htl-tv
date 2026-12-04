@@ -224,6 +224,11 @@ async function enrichEvents(events) {
         if (i + DETAIL_BATCH < slugs.length) await new Promise(r => setTimeout(r, 300));
     }
 
+    // Past events would otherwise stay in memory for as long as the process runs.
+    for (const [slug, entry] of detailCache) {
+        if (Date.now() - entry.timestamp > DETAIL_CACHE_DURATION_MS) detailCache.delete(slug);
+    }
+
     return events;
 }
 
@@ -234,12 +239,16 @@ export async function scrapeCalendar() {
 
     // Stale-while-revalidate: if we have any data, return it immediately and
     // kick off a background refresh so callers never wait for the long fetch.
-    if (calendarCache.data && !inflightFetch) {
-        inflightFetch = doFetch().finally(() => { inflightFetch = null; });
+    if (calendarCache.data) {
+        if (!inflightFetch) {
+            // Nobody awaits this one: an uncaught throw would take the process down.
+            inflightFetch = doFetch()
+                .catch(err => { console.error('[Calendar] Background refresh failed:', err.message); return calendarCache.data; })
+                .finally(() => { inflightFetch = null; });
+        }
         return calendarCache.data;
     }
 
-    // If a fetch is already in progress, wait for it rather than starting another.
     if (inflightFetch) return inflightFetch;
 
     // No data at all (first startup) — must wait for the initial fetch.

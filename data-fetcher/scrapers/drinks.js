@@ -31,6 +31,17 @@ let inflight = null;
 const CATEGORY_TTL_MS = 15 * 60 * 1000;
 let categoryCache = { byPart: new Map(), timestamp: 0 };
 
+const PRICE_TTL_MS = 60 * 1000;
+let priceCache = { byPart: new Map(), timestamp: 0 };
+
+async function cachedSalePrices(headers) {
+    if (Date.now() - priceCache.timestamp < PRICE_TTL_MS) return priceCache.byPart;
+    const byPart = await fetchSalePrices(headers);
+    // An empty map means the request failed: keep the old prices and retry next time.
+    if (byPart.size) priceCache = { byPart, timestamp: Date.now() };
+    return priceCache.byPart;
+}
+
 // Parts already warned about for a missing sale price: once per part, not every 3 s.
 const warnedNoPrice = new Set();
 
@@ -195,8 +206,8 @@ async function crawlDrinks() {
         );
 
 
-        // Selling prices, fetched once for the whole batch.
-        const salePrices = await fetchSalePrices(headers);
+        // Selling prices rarely change; the stock is read every few seconds.
+        const salePrices = await cachedSalePrices(headers);
 
         // Aggregate quantities per (partId, locationId)
         const itemsByKey = new Map();
@@ -264,6 +275,11 @@ async function crawlDrinks() {
 
         if (previousSnapshot !== null) {
             const nextSnapshot = buildSnapshot(drinks);
+
+            // A sold-out item leaves the stock list altogether.
+            for (const [name, prev] of previousSnapshot) {
+                if (!nextSnapshot.has(name)) nextSnapshot.set(name, { stock: 0, price: prev.price });
+            }
 
             for (const [name, next] of nextSnapshot) {
                 const prev = previousSnapshot.get(name);

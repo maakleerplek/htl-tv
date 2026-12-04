@@ -31,6 +31,8 @@ services:
     restart: unless-stopped
     env_file:
       - .env
+    environment:
+      TZ: Europe/Brussels
     volumes:
       - next-image-cache:/app/.next/cache/images
       # The SQLite database holds the changelog, the custom news items and the
@@ -50,6 +52,8 @@ services:
     restart: unless-stopped
     env_file:
       - .env
+    environment:
+      TZ: Europe/Brussels   # "today" in the agenda is a local date
     # Localhost only: the API needs no outside callers, and its image proxy
     # talks to InvenTree with the token.
     ports:

@@ -105,6 +105,6 @@ export async function fetchMachinePricing({ base = INVENTREE_URL, token = INVENT
         return pricing;
     } catch (err) {
         console.error('[Pricing] Error fetching from InvenTree:', err.message);
-        return null;
+        return useCache ? pricingCache.data ?? null : null;   // keep the strip on screen
     }
 }

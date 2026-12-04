@@ -39,7 +39,7 @@ export function Weather({ initialData }: { initialData?: WeatherData }) {
 
     async function fetchWeather() {
       try {
-        const res = await fetch('/api/weather');
+        const res = await fetch('/api/weather', { signal: AbortSignal.timeout(10_000) });
         if (!res.ok) throw new Error('weather fetch failed');
         const data: WeatherData = await res.json();
         if (mounted) { setWeather(data); setError(false); }
@@ -58,7 +58,8 @@ export function Weather({ initialData }: { initialData?: WeatherData }) {
   // ── Render ───────────────────────────────────────────────────────
   const base = 'border-b-2 border-[#2C1E16] px-4 py-8 bg-[#E6D5B8] shrink-0 flex flex-col justify-center items-center text-center';
 
-  if (error) {
+  // One failed poll keeps the last reading on screen.
+  if (error && !weather) {
     return (
       <div className={base}>
         <h2 className="text-[#2C1E16] uppercase tracking-widest text-base font-black mb-3">Weer</h2>

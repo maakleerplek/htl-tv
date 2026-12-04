@@ -37,6 +37,8 @@ const utc = s => new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? s : s.replace(' ', 'T
  * previous check, not a fixed few minutes.
  */
 export function untracked(changelog, itemName, delta, since) {
+    // The changelog only returns recent entries: forget matches that left it.
+    if (matched.size > 500) for (const id of [...matched].slice(0, matched.size - 500)) matched.delete(id);
     let left = Math.abs(Math.round(delta));
     for (const e of changelog) {
         if (!left) break;

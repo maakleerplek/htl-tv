@@ -16,6 +16,7 @@ export function passwordMatches(password: string, expected = process.env.ADMIN_P
 }
 
 export function createSession(now = Date.now()): string {
+  for (const [old, expiry] of sessions) if (expiry < now) sessions.delete(old);
   const token = randomBytes(32).toString('hex');
   sessions.set(token, now + SESSION_MS);
   return token;

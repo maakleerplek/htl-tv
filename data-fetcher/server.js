@@ -170,8 +170,11 @@ app.get('/api/proxy-image', async (req, res) => {
             imageCacheBytes -= v.buf.length;
             imageCache.delete(k);
         }
-        imageCache.set(targetUrl, { buf, contentType, cachedAt: Date.now() });
-        imageCacheBytes += buf.length;
+        // A huge image would push everything else out and still not fit.
+        if (buf.length <= IMAGE_CACHE_MAX_BYTES / 2) {
+            imageCache.set(targetUrl, { buf, contentType, cachedAt: Date.now() });
+            imageCacheBytes += buf.length;
+        }
         console.log(`[Image Cache] MISS ${targetUrl.split('/').pop()} (${Math.round(buf.length / 1024)}kb, ${imageCache.size} entries)`);
 
         res.setHeader('Content-Type', contentType);

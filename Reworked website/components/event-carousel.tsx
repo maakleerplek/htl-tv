@@ -53,6 +53,21 @@ type CarouselDecoration = {
 
 type CarouselItem = (CalendarEvent | NewsItem) & CarouselDecoration;
 
+/** Fresh content in the order already on screen; new items go to the end, shuffled. */
+function mergeItems(prev: CarouselItem[], next: CarouselItem[]): CarouselItem[] {
+  const key = (i: CarouselItem) =>
+    `${i._type}|${i.link}|${i.title}|${'dateISO' in i ? i.dateISO : ''}`;
+  const left = new Map(next.map((i) => [key(i), i]));
+  const kept: CarouselItem[] = [];
+  for (const p of prev) {
+    const item = left.get(key(p));
+    if (!item) continue;
+    kept.push(item);
+    left.delete(key(p));
+  }
+  return [...kept, ...shuffleArray([...left.values()])];
+}
+
 export function EventCarousel({ initialData }: { initialData?: ScreenData }) {
   const { data, loading } = useScreenData(initialData);
   const transitionTime = data?.config?.transitionTime ?? 15;
@@ -67,12 +82,13 @@ export function EventCarousel({ initialData }: { initialData?: ScreenData }) {
     return [...workshops, ...recurring, ...news];
   }, [data]);
 
-  // Shuffle once on the client after mount; re-shuffle whenever the data set changes
+  // Shuffle once on the client after mount. Re-run when any content changes, not
+  // only the count: an edited announcement has to reach the screen too.
+  const contentKey = JSON.stringify(baseItems, (k, v) => (k === '_icon' ? undefined : v));
   const [carouselItems, setCarouselItems] = useState<CarouselItem[]>([]);
   useEffect(() => {
-    setCarouselItems(shuffleArray(baseItems));
-    setCurrentIndex(0);
-  }, [baseItems.length]);
+    setCarouselItems((prev) => mergeItems(prev, baseItems));
+  }, [contentKey]);
 
   // Compute line-clamp so text stops above the QR area
   // Width / height of each image, learned when it loads, so the frame can take
@@ -112,7 +128,7 @@ export function EventCarousel({ initialData }: { initialData?: ScreenData }) {
     );
   }
 
-  const currentItem = carouselItems[currentIndex];
+  const currentItem = carouselItems[currentIndex % carouselItems.length];
 
   // Resolve image URL — already absolute from the scraper; guard against stray relative paths
   let displayImage = currentItem.imageUrl || '';

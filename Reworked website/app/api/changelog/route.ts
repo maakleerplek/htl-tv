@@ -34,6 +34,6 @@ export async function POST(req: NextRequest) {
     }
     const parsedPrice = typeof price === 'number' && price >= 0 ? price : null;
 
-    const id = addChangelogEntry(action, source, item_name.trim(), Math.round(quantity), parsedPrice);
+    const id = addChangelogEntry(action, source.slice(0, 40), item_name.trim().slice(0, 120), Math.round(quantity), parsedPrice);
     return NextResponse.json({ id }, { status: 201 });
 }

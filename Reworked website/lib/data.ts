@@ -95,7 +95,8 @@ async function translateText(text: string | null | undefined): Promise<string> {
     const translated = libre || await translateWithMyMemory(bounded, TRANSLATION_SOURCE_LANG, TRANSLATION_TARGET_LANG);
     if (!translated) return source;   // not cached: try again next time
 
-    if (translationCache.size > 500) translationCache.clear();
+    // Drop the oldest only: emptying the cache re-translates everything at once.
+    if (translationCache.size >= 500) translationCache.delete(translationCache.keys().next().value!);
     translationCache.set(cacheKey, translated);
     return translated;
 }

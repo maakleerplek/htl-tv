@@ -153,10 +153,16 @@ export function parseNewsArchive(html) {
 export async function scrapeNews() {
     if (isCacheValid(newsCache, CACHE_DURATION_MS)) return newsCache.data;
 
-    if (newsCache.data && !inflightFetch) {
-        inflightFetch = doFetch().finally(() => { inflightFetch = null; });
+    if (newsCache.data) {
+        if (!inflightFetch) {
+            // Nobody awaits this one: an uncaught throw would take the process down.
+            inflightFetch = doFetch()
+                .catch(err => { console.error('[News] Background refresh failed:', err.message); return newsCache.data; })
+                .finally(() => { inflightFetch = null; });
+        }
         return newsCache.data;
     }
+
     if (inflightFetch) return inflightFetch;
     inflightFetch = doFetch().finally(() => { inflightFetch = null; });
     return inflightFetch;

@@ -7,7 +7,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ name: s
   const { name } = await params;
   const file = uploadPath(name);
   if (!file || !fs.existsSync(file)) return new NextResponse('Not found', { status: 404 });
-  return new NextResponse(fs.readFileSync(file), {
+  return new NextResponse(await fs.promises.readFile(file), {
     headers: {
       'Content-Type': UPLOAD_TYPES[name.split('.').pop()!],
       'Cache-Control': 'public, max-age=31536000, immutable',
