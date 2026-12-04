@@ -78,31 +78,31 @@ import { mergeCategoryOrder, sanitizeCategoryOrder } from '@/lib/category-order'
 
 describe('category order settings', () => {
     test('merge keeps the saved order and appends new categories alphabetically', () => {
-        expect(mergeCategoryOrder(['Drinks', 'Wood'], ['wood', 'Snacks', 'Filament', 'Drinks']))
-            .toEqual(['Drinks', 'Wood', 'Filament', 'Snacks']);
+        expect(mergeCategoryOrder(['Drinks', 'Lasermaterials'], ['lasermaterials', 'Snacks', 'Filament', 'Drinks']))
+            .toEqual(['Drinks', 'Lasermaterials', 'Filament', 'Snacks']);
     });
 
     test('sanitize trims, drops empties and duplicates, rejects non-lists', () => {
-        expect(sanitizeCategoryOrder([' Drinks ', '', 'drinks', 'Wood'])).toEqual(['Drinks', 'Wood']);
+        expect(sanitizeCategoryOrder([' Drinks ', '', 'drinks', 'Lasermaterials'])).toEqual(['Drinks', 'Lasermaterials']);
         expect(sanitizeCategoryOrder('Drinks')).toBeNull();
         expect(sanitizeCategoryOrder([1, 2])).toBeNull();
     });
 
     test('groupDrinks follows a custom order', () => {
-        const groups = groupDrinks([{ category: 'Drinks', location: 'X' }, { category: 'Wood', location: 'X' }], ['Wood', 'Drinks']);
-        expect(groups.map(g => g.category)).toEqual(['Wood', 'Drinks']);
+        const groups = groupDrinks([{ category: 'Drinks', location: 'X' }, { category: 'Lasermaterials', location: 'X' }], ['Lasermaterials', 'Drinks']);
+        expect(groups.map(g => g.category)).toEqual(['Lasermaterials', 'Drinks']);
     });
 });
 
 describe('groupDrinks', () => {
-    test('orders categories Drinks, Wood, Filament, Per gewicht, then the rest alphabetically', () => {
+    test('orders categories Drinks, Lasermaterials, Filament, Per gewicht, then the rest alphabetically', () => {
         const item = (category: string | null, location = 'X') => ({ category, location });
         const groups = groupDrinks([
             item('Per gewicht'), item('Zagen'), item('Filament'), item('Andere'),
-            item('wood'), item('Drinks', 'HTL-Fridge'), item('Drinks', 'Bar'), item(null),
+            item('lasermaterials'), item('Drinks', 'HTL-Fridge'), item('Drinks', 'Bar'), item(null),
         ]);
         expect(groups.map(g => `${g.category}@${g.location}`)).toEqual([
-            'Drinks@Bar', 'Drinks@HTL-Fridge', 'wood@X', 'Filament@X', 'Per gewicht@X',
+            'Drinks@Bar', 'Drinks@HTL-Fridge', 'lasermaterials@X', 'Filament@X', 'Per gewicht@X',
             'null@X', 'Andere@X', 'Zagen@X',
         ]);
     });
@@ -112,13 +112,13 @@ describe('buildPages', () => {
     const group = (category: string, n: number) => ({ location: null, category, items: Array.from({ length: n }, (_, i) => i) });
     const cats = (pages: ReturnType<typeof buildPages<number>>) => pages.map(p => p.map(s => `${s.category}:${s.items.length}`));
 
-    // Drinks 8 (3 rows), Wood 3 (1 row), Nuts 1 (1 row), Filament 4 (2 rows)
-    const shop = [group('Drinks', 8), group('Wood', 3), group('Per gewicht', 1), group('Filament', 4)];
+    // Drinks 8 (3 rows), Lasermaterials 3 (1 row), Nuts 1 (1 row), Filament 4 (2 rows)
+    const shop = [group('Drinks', 8), group('Lasermaterials', 3), group('Per gewicht', 1), group('Filament', 4)];
     const firstThree = 3 * HEADER_PX + 5 * ROW_PX + 2 * GAP_PX;
 
     test('packs whole categories and moves the one that does not fit to the next page', () => {
         expect(cats(buildPages(shop, firstThree + 10))).toEqual([
-            ['Drinks:8', 'Wood:3', 'Per gewicht:1'],
+            ['Drinks:8', 'Lasermaterials:3', 'Per gewicht:1'],
             ['Filament:4'],
         ]);
     });

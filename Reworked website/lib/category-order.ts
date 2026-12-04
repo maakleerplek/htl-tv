@@ -3,7 +3,7 @@
  * settings table; this default applies until someone saves an order there.
  * Names are InvenTree category names and match case-insensitively.
  */
-export const DEFAULT_CATEGORY_ORDER = ['Drinks', 'Wood', 'Filament', 'Per gewicht'];
+export const DEFAULT_CATEGORY_ORDER = ['Drinks', 'Lasermaterials', 'Filament', 'Per gewicht'];
 
 /** Position in the order; categories not in it come after all listed ones. */
 export function categoryRank(order: string[], category: string | null): number {

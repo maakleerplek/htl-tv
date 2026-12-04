@@ -40,6 +40,39 @@ function MachineCell({ item, showMinimum }: { item: EquipmentPrice; showMinimum:
   );
 }
 
+/** One wide cell for 3D printing: with our filament (InvenTree) or your own. */
+function PrintCell({ item, showMinimum }: { item: EquipmentPrice; showMinimum: boolean }) {
+  const prices = [
+    { price: item.price, label: 'our filament' },
+    { price: '€0.03', label: 'own filament' },
+  ];
+  return (
+    <div className="flex-[1.8] min-w-0 flex items-center gap-2.5 px-4 py-1.5 border-l-2 border-[#2C1E16]">
+      <MachineIcon name={item.name} />
+      <div className="flex flex-col min-w-0">
+        <span className="text-xs font-black uppercase tracking-widest text-[#2C1E16] leading-none truncate">
+          {item.name}
+        </span>
+        <div className="flex flex-row gap-5">
+          {prices.map(p => (
+            <div key={p.label} className="flex flex-col whitespace-nowrap">
+              <span className="text-xl font-black text-[#2C1E16] leading-tight">
+                {p.price}<span className="text-sm font-black"> / {item.unit}</span>
+              </span>
+              <span className="text-xs font-black uppercase tracking-wider text-[#2C1E16] leading-none">{p.label}</span>
+            </div>
+          ))}
+        </div>
+        {showMinimum && item.minimum && (
+          <span className="text-xs font-black uppercase tracking-wider text-[#2C1E16] leading-none">
+            min. {shortEuro(item.minimum)}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /** Machine usage prices from InvenTree, one cell per machine. */
 export function PricingTable({ initialData }: { initialData?: ScreenData }) {
   const { data } = useScreenData(initialData);
@@ -64,8 +97,10 @@ export function PricingTable({ initialData }: { initialData?: ScreenData }) {
           </span>
         )}
       </div>
-      {items.map((item) => <MachineCell key={item.name} item={item} showMinimum={!shared} />)}
-      <MachineCell item={{ name: '3D print · own filament', price: '€0.03', unit: 'g' }} showMinimum={false} />
+      {items.map((item) => {
+        const Cell = /3d|print/i.test(item.name) ? PrintCell : MachineCell;
+        return <Cell key={item.name} item={item} showMinimum={!shared} />;
+      })}
     </div>
   );
 }

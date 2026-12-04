@@ -103,7 +103,7 @@ function Furniture() {
     <g>
       <Box x1={1370} y1={532} x2={1500} y2={640} name="Drinks" icon={Refrigerator} accent shadow />
       <Box x1={780} y1={565} x2={1070} y2={680} name="Scan & pay here" icon={ScanBarcode} accent shadow />
-      <Box x1={285} y1={545} x2={613} y2={705} name="3D printing" icon={Cube} />
+      <Box x1={285} y1={545} x2={613} y2={705} name="3D printing" sub="buy filament" icon={Cube} accent shadow />
       <Box x1={272} y1={730} x2={440} y2={1240} name="Electronics" icon={CircuitBoard} free shadow vertical />
       <Box x1={690} y1={705} x2={1110} y2={975} name="Main table" />
       <Box x1={1160} y1={690} x2={1268} y2={975} name="Display rack" vertical />
@@ -113,7 +113,7 @@ function Furniture() {
       <Box x1={1590} y1={745} x2={1783} y2={1175} name="Lasers" icon={Zap} />
       <Box x1={464} y1={1080} x2={764} y2={1240} name="CNC & drill" icon={Hammer} />
       <Box x1={776} y1={1135} x2={1250} y2={1240} name="Workbench" />
-      <Box x1={1260} y1={1130} x2={1580} y2={1240} name="Wood supply" icon={Layers} accent shadow />
+      <Box x1={1260} y1={1130} x2={1580} y2={1240} name="Laser materials" icon={Layers} accent shadow />
     </g>
   );
 }
@@ -129,7 +129,7 @@ function FloorPlan() {
 }
 
 const BUY_STEPS = [
-  { icon: Package, title: 'Take it', text: 'Drinks from the fridge, wood from the supply' },
+  { icon: Package, title: 'Take it', text: 'Drinks from the fridge, laser materials from the supply' },
   { icon: ScanBarcode, title: 'Scan it', text: 'Barcode on the item, scanner right of the TV' },
   { icon: Wallet, title: 'Pay', text: 'Confirm on the kiosk, pay with the Wero QR' },
 ];
