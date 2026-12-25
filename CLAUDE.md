@@ -47,17 +47,17 @@ data-fetcher (Express) ──→ Next.js server (getScreenData in lib/data.ts) �
                                                                useScreenData hook (client polling)
 ```
 
-The root page (`app/page.tsx`) is a Server Component that fetches all data at render time and passes it as `initialData` to each Client Component. This avoids loading flashes on the Raspberry Pi. The `useScreenData` hook then polls `/api/screen-data` in the background to keep data fresh without full page reloads.
+The root page (`app/page.tsx`) is a Server Component that fetches all data at render time and passes it as `initialData` to each Client Component. This avoids loading flashes on the Raspberry Pi. `useScreenData` then polls `/api/screen-data`.
 
 ### Frontend Key Files
 - `lib/data.ts` — All server-side data fetching. Calls data-fetcher, merges custom news from SQLite, translates Dutch text via LibreTranslate or MyMemory fallback.
 - `lib/db.ts` — SQLite access via `bun:sqlite`. Stores custom news items and admin credentials. Uses `eval('require')` to prevent Next.js from bundling `bun:sqlite` at build time.
 - `lib/types.ts` — Shared TypeScript types (`ScreenData`, `CalendarEvent`, `NewsItem`, etc.)
-- `hooks/useScreenData.ts` — Client-side polling hook. All interactive components should consume this.
-- `hooks/useChangelog.ts` (15 s poll), `hooks/useDrinksData.ts`, `hooks/ScreenDataOverrideProvider.tsx` (overrides the data `useScreenData` returns).
-- `app/api/` — `screen-data`, `drinks-data`, `changelog`, `weather`, `proxy-image`.
+- `hooks/` — all polling is TanStack Query (client settings in `app/providers.tsx`): `useScreenData` (default 5 min), `useDrinksData` (3 s), `useChangelog` (15 s), `useCategoryOrder` (60 s). A failed poll keeps the last data.
+- `hooks/useTvPage.ts` + `lib/tv-state.ts` — which inventory page the TV shows. The kiosk on the same Pi drives it over `ws://127.0.0.1:8765` (other side: htl-kiosk `kiosk/src/tv.rs`); `?kiosk=off` turns it off.
+- `app/api/` — `screen-data`, `drinks-data`, `changelog`, `weather`, `proxy-image`, `tv-settings` (category order), `uploads` (admin images, stored in the `tv-db` volume).
 - `app/page.tsx` — Root layout: 3-column grid (left: clock/weather/status; center: carousel; right: drinks) + footer.
-- `app/admin/` — Password-protected admin panel for adding/deleting custom news items. Auth via Server Actions and cookies.
+- `app/admin/` — Password-protected admin panel: custom news, images, category order. Auth via Server Actions and cookies.
 
 ### Data-fetcher Key Files
 - `server.js` — Express entry point. `/api/screen-data` aggregates all scrapers concurrently and returns the full payload. Pre-warms caches on startup.
@@ -74,7 +74,6 @@ Tailwind CSS v4 with no `tailwind.config.js` — configuration is done inside `a
 ### SSR & Caching Strategy
 - Server Components fetch data via `lib/data.ts` using `next: { revalidate: 300 }` (5-minute Next.js cache).
 - Data-fetcher caches scraped results in memory (`CACHE_DURATION_MINUTES`, default 15 min).
-- All Client Components accept an `initialData` prop to avoid loading state on first render.
 - `NEXT_PUBLIC_SCREEN_DATA_POLL_MINUTES` (build-time constant) controls how often clients re-poll.
 - SQLite lives in the `tv-db` volume (`/app/data`). Without it, custom news and admin credentials are lost on every rebuild.
 
@@ -90,7 +89,7 @@ Copy `.env.example` to `.env`. Key variables:
 
 ## Conventions
 - Server Components by default; add `'use client'` only for hooks, browser APIs or event listeners. `page.tsx`, `layout.tsx` stay Server Components.
-- Every interactive component (Clock, Carousel, ...) takes an `initialData` prop and reads data through the shared `useScreenData` hook (one poller for the whole page).
+- Components that show screen data take an `initialData` prop and read through `useScreenData` (one shared query for the whole page). New polling goes through `useQuery`, not `setInterval`.
 - All server-side fetches live in `lib/data.ts`; do not scatter `fetch` calls.
 - TypeScript strict; the build fails on type errors. Use the `@/` alias for cross-directory imports, named exports (default only where Next.js requires it), `cn()` from `@/lib/utils` for conditional classes.
 - Error handling: API routes use try/catch and return `NextResponse.json({ error }, { status: 500 })`; the data-fetcher logs with tags such as `[Calendar]`, `[News]`, `[Drinks]`.
